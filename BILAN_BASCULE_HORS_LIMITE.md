@@ -1,14 +1,14 @@
 # BILAN_BASCULE_HORS_LIMITE — AI Subscriptions Manager
 
-_Mis à jour le 03/12/2026 à 07:55 (Europe/Paris)_
+_Mis à jour le 03/12/2026 à 08:27 (Europe/Paris)_
 
 | Élément | État |
 |---|---|
 | Projet | AI Subscriptions Manager (PWA PC/mobile : quotas IA + optimiseur de prompts) |
-| Dépôt | **Aucun dépôt distant** : à créer (proposé : `JD-Dimitri/ai-subscriptions-manager`, privé) |
-| Branche | `main` locale (git initialisé, rien de commité) |
-| Dernier commit | Aucun (autorisation de commit/push non encore donnée) |
-| État Git | Tous les fichiers sont non suivis |
+| Dépôt | https://github.com/JD-Dimitri/ai-subscriptions-manager |
+| Branche | `main` (suit `origin/main`) |
+| Dernier commit fonctionnel | `569c634` feat: AI Subscriptions Manager v0.1.0 (posé sur `0fe0829` Initial commit GitHub) |
+| État Git | Propre, synchronisé avec `origin/main` |
 | Environnement | Claude (session cloud) — ACTIF |
 
 ## Fonctionnalités réalisées (v0.1.0)
@@ -27,11 +27,11 @@ _Mis à jour le 03/12/2026 à 07:55 (Europe/Paris)_
 - Contrôle visuel Playwright/Chromium, viewport mobile 390×844 et PC 1280×800 : aucune erreur console.
 
 ## Résultats CI
-- Workflow `.github/workflows/ci.yml` écrit (Node 18/20/22, tests, build, `node --check`, scan de secrets).
-- **Jamais exécuté** : pas encore de dépôt distant.
+- Run 47057756323 sur `569c634` : **succès** — Node 18, 20 et 22 : 19/19 tests, build OK, `node --check` OK, scan de secrets OK.
+- Avertissement non bloquant : `actions/checkout@v4` et `actions/setup-node@v4` ciblent Node 20 (déprécié sur les runners) ; Node 18 est en fin de vie.
 
 ## Travaux restants
-1. Créer le dépôt GitHub, premier commit, push, vérifier la CI.
+1. Moderniser la CI : versions récentes des actions, matrice Node 20/22/24.
 2. Renseigner les plafonds réels de chaque compte (lus sur chaque plateforme).
 3. v0.2 : import automatique pour les API facturées à l'usage (OpenAI Usage API, Anthropic Admin API) — clé côté utilisateur, jamais dans le dépôt.
 4. v0.2 : bibliothèque de prompts modèles par type de tâche ; historique des scores.
@@ -41,13 +41,11 @@ _Mis à jour le 03/12/2026 à 07:55 (Europe/Paris)_
 - Aucune API publique de quota pour les abonnements grand public : saisie manuelle en v0.1.
 
 ## Décisions attendues
-- Autoriser la création du dépôt + commit/push ?
-- Visibilité du dépôt (privé recommandé).
 - Hébergement statique pour l'accès mobile (GitHub Pages, Netlify…) — déploiement uniquement sur accord.
 
 ## Prochaine action concrète
-Créer le dépôt `ai-subscriptions-manager`, pousser `main`, vérifier que la CI est verte.
+Renseigner les plafonds réels dans l'onglet Comptes, puis démarrer la v0.2 (bibliothèque de prompts modèles).
 
 ## Jauges
-- **JP** (v0.1 MVP) : 85 % — implémenté et testé localement ; non synchronisé, non déployé.
-- **JPGLOB** (v0.1 → v0.3) : 35 %.
+- **JP** (v0.1 MVP) : 95 % — implémenté, testé, synchronisé, CI verte ; non déployé (hébergement à décider).
+- **JPGLOB** (v0.1 → v0.3) : 38 %.
