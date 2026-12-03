@@ -72,6 +72,28 @@ pre.out{white-space:pre-wrap;background:var(--panel2);padding:12px;border-radius
 .empty{text-align:center;padding:30px 10px;color:var(--muted)}
 .hist{font-size:12.5px;max-height:260px;overflow:auto}
 .hist div{display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)}
+.auth{max-width:440px;margin:8px auto 0}
+.auth h2{margin-top:0;color:var(--text);text-transform:none;letter-spacing:0;font-size:19px}
+.pw{position:relative}
+.pw input{padding-right:48px}
+.eye{position:absolute;right:3px;top:50%;transform:translateY(-50%);width:42px;height:42px;border:0;background:none;color:var(--muted);cursor:pointer;border-radius:8px;display:grid;place-items:center}
+.eye:hover,.eye:focus-visible{color:var(--text)}
+.eye svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.eye .c{display:none}.eye[aria-pressed=true] .c{display:block}
+.wide{width:100%;margin-top:14px}
+.err{color:var(--bad);font-size:13px;min-height:18px;margin:8px 0 0}
+.meter{height:5px;background:var(--panel2);border-radius:9px;margin-top:6px;overflow:hidden}.meter i{display:block;height:100%;width:0;transition:width .25s,background .25s}
+.rules{list-style:none;padding:0;margin:6px 0 0;font-size:12.5px;color:var(--muted)}.rules li.ok{color:var(--ok)}.rules li:before{content:"○ "}.rules li.ok:before{content:"✓ "}
+.code{font:700 22px/1.3 ui-monospace,Menlo,Consolas,monospace;letter-spacing:2px;text-align:center;padding:16px 8px;background:var(--panel2);border-radius:12px;border:1px dashed var(--line);margin:12px 0;word-break:break-all}
+.check{display:flex;gap:8px;align-items:center;color:var(--text);font-size:14px;margin:12px 0 0}.check input{width:auto}
+.center{text-align:center}
+a{color:var(--accent)}
+details.danger{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}details.danger summary{cursor:pointer;color:var(--muted);font-size:13px}
+.adminbar{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:8px 8px 8px 14px;margin-bottom:10px}
+.subnav{display:flex;gap:6px;margin:4px 0 6px;overflow-x:auto}
+.subnav button{background:none;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}
+.subnav button[aria-selected=true]{background:var(--panel2);color:var(--text);border-color:var(--accent)}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 </style>
 </head>
 <body>
@@ -84,8 +106,7 @@ pre.out{white-space:pre-wrap;background:var(--panel2);padding:12px;border-radius
 <nav role="tablist">
   <button role="tab" data-tab="dash" aria-selected="true"><span class="i">📊</span>Quotas</button>
   <button role="tab" data-tab="opt" aria-selected="false"><span class="i">✍️</span>Prompt</button>
-  <button role="tab" data-tab="acc" aria-selected="false"><span class="i">⚙️</span>Comptes</button>
-  <button role="tab" data-tab="data" aria-selected="false"><span class="i">💾</span>Données</button>
+  <button role="tab" data-tab="admin" aria-selected="false"><span class="i">🔒</span>Admin</button>
 </nav>
 
 <main>
@@ -120,7 +141,69 @@ pre.out{white-space:pre-wrap;background:var(--panel2);padding:12px;border-radius
     </div>
   </section>
 
-  <section id="tab-acc" hidden>
+  <section id="tab-admin" hidden>
+    <div id="gate">
+      <form class="card auth" id="scr-setup" hidden novalidate>
+        <h2>Créer l'accès admin</h2>
+        <p class="muted small">Première utilisation sur cet appareil : choisissez un identifiant et un mot de passe. Ils protègent les comptes et les données.</p>
+        <label for="su-user">Identifiant</label><input id="su-user" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        <label for="su-pw">Mot de passe</label><div class="pw"><input id="su-pw" type="password" autocomplete="new-password" required><button type="button" class="eye" data-eye="su-pw" aria-label="Afficher le mot de passe" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="o" d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle class="o" cx="12" cy="12" r="3"/><path class="c" d="M3 3l18 18"/></svg></button></div>
+        <div class="meter" aria-hidden="true"><i id="su-meter"></i></div>
+        <ul class="rules" id="su-rules"></ul>
+        <label for="su-pw2">Confirmer le mot de passe</label><div class="pw"><input id="su-pw2" type="password" autocomplete="new-password" required><button type="button" class="eye" data-eye="su-pw2" aria-label="Afficher le mot de passe" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="o" d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle class="o" cx="12" cy="12" r="3"/><path class="c" d="M3 3l18 18"/></svg></button></div>
+        <p class="err" id="su-err" role="alert"></p>
+        <button class="b p wide" type="submit">Créer l'accès</button>
+      </form>
+
+      <div class="card auth" id="scr-code" hidden>
+        <h2>Code de récupération</h2>
+        <p class="small">Ce code est <b>le seul moyen</b> de réinitialiser le mot de passe. Il ne sera plus affiché : notez-le ou copiez-le dans votre gestionnaire de mots de passe.</p>
+        <div class="code" id="codeOut">—</div>
+        <div class="actions"><button class="b" type="button" id="codeCopy">Copier le code</button></div>
+        <label class="check"><input type="checkbox" id="codeAck"> J'ai conservé ce code en lieu sûr</label>
+        <button class="b p wide" type="button" id="codeDone" disabled>Continuer</button>
+      </div>
+
+      <form class="card auth" id="scr-login" hidden novalidate>
+        <h2>Connexion admin</h2>
+        <label for="li-user">Identifiant</label><input id="li-user" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        <label for="li-pw">Mot de passe</label><div class="pw"><input id="li-pw" type="password" autocomplete="current-password" required><button type="button" class="eye" data-eye="li-pw" aria-label="Afficher le mot de passe" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="o" d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle class="o" cx="12" cy="12" r="3"/><path class="c" d="M3 3l18 18"/></svg></button></div>
+        <p class="err" id="li-err" role="alert"></p>
+        <button class="b p wide" type="submit">Se connecter</button>
+        <p class="center small"><a href="#admin-reset" id="forgotLink">Mot de passe oublié ?</a></p>
+      </form>
+
+      <form class="card auth" id="scr-reset" hidden novalidate>
+        <h2>Réinitialiser le mot de passe</h2>
+        <p class="muted small">Saisissez votre identifiant et le code de récupération reçu à la création de l'accès.</p>
+        <label for="rs-user">Identifiant</label><input id="rs-user" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        <label for="rs-code">Code de récupération</label><input id="rs-code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX" required>
+        <label for="rs-pw">Nouveau mot de passe</label><div class="pw"><input id="rs-pw" type="password" autocomplete="new-password" required><button type="button" class="eye" data-eye="rs-pw" aria-label="Afficher le mot de passe" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="o" d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle class="o" cx="12" cy="12" r="3"/><path class="c" d="M3 3l18 18"/></svg></button></div>
+        <div class="meter" aria-hidden="true"><i id="rs-meter"></i></div>
+        <label for="rs-pw2">Confirmer le nouveau mot de passe</label><div class="pw"><input id="rs-pw2" type="password" autocomplete="new-password" required><button type="button" class="eye" data-eye="rs-pw2" aria-label="Afficher le mot de passe" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="o" d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle class="o" cx="12" cy="12" r="3"/><path class="c" d="M3 3l18 18"/></svg></button></div>
+        <p class="err" id="rs-err" role="alert"></p>
+        <button class="b p wide" type="submit">Réinitialiser</button>
+        <p class="center small"><a href="#admin">Retour à la connexion</a></p>
+        <details class="danger">
+          <summary>Code de récupération perdu ?</summary>
+          <p class="small">Sans le code, seule une remise à zéro complète est possible : l'accès admin <b>et toutes les données</b> (comptes, historique) de cet appareil sont effacés.</p>
+          <label for="wipeTxt">Tapez EFFACER pour confirmer</label><input id="wipeTxt" autocomplete="off">
+          <div class="actions"><button class="b d" type="button" id="fullWipe">Tout remettre à zéro</button></div>
+        </details>
+      </form>
+    </div>
+
+    <div id="panel" hidden>
+      <div class="row between adminbar">
+        <div class="small"><b id="whoami">—</b><span class="muted" id="sessLeft"></span></div>
+        <button class="b" type="button" id="logoutBtn">Se déconnecter</button>
+      </div>
+      <div class="subnav" role="tablist">
+        <button role="tab" data-sub="acc" aria-selected="true">Comptes</button>
+        <button role="tab" data-sub="data" aria-selected="false">Données</button>
+        <button role="tab" data-sub="sec" aria-selected="false">Sécurité</button>
+      </div>
+      <div id="sub-acc">
     <h2>Ajouter un compte</h2>
     <div class="card row">
       <select id="presetSel" style="flex:1"></select>
@@ -128,9 +211,8 @@ pre.out{white-space:pre-wrap;background:var(--panel2);padding:12px;border-radius
     </div>
     <h2>Mes comptes</h2>
     <div class="grid" id="accList"></div>
-  </section>
-
-  <section id="tab-data" hidden>
+  </div>
+      <div id="sub-data" hidden>
     <h2>Historique (fenêtres en cours)</h2>
     <div class="card hist" id="hist"></div>
     <h2>Sauvegarde et synchronisation</h2>
@@ -143,16 +225,41 @@ pre.out{white-space:pre-wrap;background:var(--panel2);padding:12px;border-radius
         <button class="b d" id="wipeBtn">Tout effacer</button>
       </div>
     </div>
+  </div>
+      <div id="sub-sec" hidden>
+        <h2>Changer le mot de passe</h2>
+        <form class="card" id="cpForm" novalidate>
+          <label for="cp-cur">Mot de passe actuel</label><div class="pw"><input id="cp-cur" type="password" autocomplete="current-password" required><button type="button" class="eye" data-eye="cp-cur" aria-label="Afficher le mot de passe" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="o" d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle class="o" cx="12" cy="12" r="3"/><path class="c" d="M3 3l18 18"/></svg></button></div>
+          <label for="cp-new">Nouveau mot de passe</label><div class="pw"><input id="cp-new" type="password" autocomplete="new-password" required><button type="button" class="eye" data-eye="cp-new" aria-label="Afficher le mot de passe" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="o" d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle class="o" cx="12" cy="12" r="3"/><path class="c" d="M3 3l18 18"/></svg></button></div>
+          <div class="meter" aria-hidden="true"><i id="cp-meter"></i></div>
+          <label for="cp-new2">Confirmer le nouveau mot de passe</label><div class="pw"><input id="cp-new2" type="password" autocomplete="new-password" required><button type="button" class="eye" data-eye="cp-new2" aria-label="Afficher le mot de passe" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="o" d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle class="o" cx="12" cy="12" r="3"/><path class="c" d="M3 3l18 18"/></svg></button></div>
+          <p class="err" id="cp-err" role="alert"></p>
+          <button class="b p" type="submit">Enregistrer</button>
+        </form>
+        <h2>Nouveau code de récupération</h2>
+        <form class="card" id="rcForm" novalidate>
+          <p class="muted small" style="margin-top:0">L'ancien code devient inutilisable.</p>
+          <label for="rc-cur">Mot de passe actuel</label><div class="pw"><input id="rc-cur" type="password" autocomplete="current-password" required><button type="button" class="eye" data-eye="rc-cur" aria-label="Afficher le mot de passe" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="o" d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle class="o" cx="12" cy="12" r="3"/><path class="c" d="M3 3l18 18"/></svg></button></div>
+          <p class="err" id="rc-err" role="alert"></p>
+          <button class="b" type="submit">Générer un nouveau code</button>
+        </form>
+        <p class="muted small">Protection locale : l'empreinte du mot de passe (PBKDF2-SHA256, sel aléatoire) est stockée sur cet appareil ; le mot de passe lui-même n'est jamais enregistré. Session fermée après 30 min d'inactivité ; blocage progressif après 5 échecs.</p>
+      </div>
+    </div>
   </section>
 </main>
 <div id="toasts"></div>
 
 <script src="src/core.js"></script>
+<script src="src/auth.js"></script>
 <script>
 (function(){
 'use strict';
 const A = window.AQM;
+const Auth = window.AQMAuth;
 const KEY = 'aqm.v1';
+const ADMIN_KEY = 'aqm.admin';
+const SESS_KEY = 'aqm.session';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let mem = null;
@@ -172,11 +279,22 @@ function save(){
 let st = load();
 
 /* ---------- Onglets ---------- */
-document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
-  document.querySelectorAll('nav button').forEach(x => x.setAttribute('aria-selected', x === b));
-  document.querySelectorAll('main > section').forEach(s => s.hidden = s.id !== 'tab-' + b.dataset.tab);
+const HASH = { dash: 'quotas', opt: 'prompt', admin: 'admin' };
+function showTab(tab, keepHash){
+  document.querySelectorAll('nav button').forEach(x => x.setAttribute('aria-selected', x.dataset.tab === tab));
+  document.querySelectorAll('main > section').forEach(s => s.hidden = s.id !== 'tab-' + tab);
+  if (!keepHash && location.hash !== '#' + HASH[tab]) { try { history.replaceState(null, '', '#' + HASH[tab]); } catch(e){ location.hash = HASH[tab]; } }
   render();
-}));
+}
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => { adminScreen = null; showTab(b.dataset.tab); }));
+function route(){
+  const h = location.hash.slice(1);
+  if (h === 'admin-reset'){ adminScreen = 'reset'; showTab('admin', true); return; }
+  if (h === 'admin'){ adminScreen = null; showTab('admin', true); return; }
+  if (h === 'prompt') return showTab('opt', true);
+  if (h === 'quotas') return showTab('dash', true);
+}
+window.addEventListener('hashchange', route);
 
 /* ---------- Alertes ---------- */
 function toast(title, body){
@@ -237,9 +355,9 @@ function renderDash(){
   const unset = st.accounts.filter(a => !(a.limit > 0)).length;
   let h = '';
   if (recoId){ const a = st.accounts.find(x => x.id === recoId); h += '<div class="banner"><span style="font-size:20px">👉</span><div><b>Compte à privilégier maintenant : ' + esc(accName(a)) + '</b><div class="small muted">Plus grande capacité restante en proportion.</div></div></div>'; }
-  if (unset) h += '<div class="banner warn"><span style="font-size:20px">⚠️</span><div><b>' + unset + ' compte(s) À VÉRIFIER</b><div class="small muted">Renseignez le plafond affiché par chaque plateforme dans l\'onglet Comptes. Aucune valeur n\'est inventée.</div></div></div>';
+  if (unset) h += '<div class="banner warn"><span style="font-size:20px">⚠️</span><div><b>' + unset + ' compte(s) À VÉRIFIER</b><div class="small muted">Renseignez le plafond affiché par chaque plateforme dans Admin › Comptes. Aucune valeur n\'est inventée.</div></div></div>';
   $('#reco').innerHTML = h;
-  if (!st.accounts.length){ $('#cards').innerHTML = '<div class="empty card">Aucun compte. Ajoutez-en un dans l\'onglet Comptes.</div>'; return; }
+  if (!st.accounts.length){ $('#cards').innerHTML = '<div class="empty card">Aucun compte. Ajoutez-en un dans Admin › Comptes.</div>'; return; }
   $('#cards').innerHTML = st.accounts.map(a => {
     const u = A.computeUsage(a, st.events, now);
     const pct = Math.min(100, u.pct);
@@ -369,20 +487,170 @@ $('#impIn').addEventListener('change', async e => {
 });
 $('#wipeBtn').addEventListener('click', e => twoStep(e.currentTarget, 'wipe', () => { st = defaults(); save(); render(); toast('Données effacées', 'Comptes par défaut restaurés.'); }));
 
+
+/* ---------- Espace Admin ---------- */
+let adminMem = null, sessMem = null, adminScreen = null, sub = 'acc', pendingCode = null;
+function getAdmin(){ try { const r = JSON.parse(localStorage.getItem(ADMIN_KEY)); if (Auth.validateRecord(r)) return r; } catch(e){} return adminMem; }
+function setAdmin(r){ adminMem = r; try { if (r) localStorage.setItem(ADMIN_KEY, JSON.stringify(r)); else localStorage.removeItem(ADMIN_KEY); } catch(e){} }
+function getSess(){ try { const s = JSON.parse(sessionStorage.getItem(SESS_KEY)); if (s) return s; } catch(e){} return sessMem; }
+function setSess(s){ sessMem = s; try { if (s) sessionStorage.setItem(SESS_KEY, JSON.stringify(s)); else sessionStorage.removeItem(SESS_KEY); } catch(e){} }
+function loggedIn(){ return Auth.sessionValid(getSess(), Date.now()) && !!getAdmin(); }
+function touch(){ const s = Auth.touchSession(getSess(), Date.now()); if (s) setSess(s); }
+function checkSession(){
+  const s = getSess();
+  if (s && !Auth.sessionValid(s, Date.now())){ setSess(null); toast('Session expirée', 'Reconnectez-vous pour accéder à l\'admin.'); if (!$('#tab-admin').hidden) renderAdmin(); }
+}
+['click','input','keydown'].forEach(ev => $('#tab-admin').addEventListener(ev, () => { if (loggedIn()) touch(); }, { passive: true }));
+
+let curScreen = null;
+function screen(id){
+  ['scr-setup','scr-code','scr-login','scr-reset'].forEach(x => $('#' + x).hidden = x !== id);
+  if (curScreen === id) return; // pas de vol de focus lors des rafraîchissements
+  curScreen = id;
+  const f = $('#' + id + ' input:not([type=checkbox])');
+  if (f && !('ontouchstart' in window)) setTimeout(() => {
+    const a = document.activeElement;
+    if (curScreen === id && !(a && a.matches('input,textarea,select'))) f.focus();
+  }, 30);
+}
+function renderAdmin(){
+  const rec = getAdmin();
+  const inside = loggedIn() && !pendingCode;
+  $('#gate').hidden = inside; $('#panel').hidden = !inside;
+  if (inside) curScreen = null;
+  if (pendingCode){ $('#codeOut').textContent = pendingCode; $('#codeAck').checked = false; $('#codeDone').disabled = true; screen('scr-code'); return; }
+  if (!inside){
+    if (!rec) { screen('scr-setup'); updateRules(); }
+    else screen(adminScreen === 'reset' ? 'scr-reset' : 'scr-login');
+    return;
+  }
+  $('#whoami').textContent = rec.username;
+  const left = getSess().exp - Date.now();
+  $('#sessLeft').textContent = ' · session : ' + A.formatDuration(left);
+  document.querySelectorAll('.subnav button').forEach(b => b.setAttribute('aria-selected', b.dataset.sub === sub));
+  ['acc','data','sec'].forEach(k => $('#sub-' + k).hidden = k !== sub);
+  if (sub === 'acc') renderAcc();
+  if (sub === 'data') renderData();
+}
+document.querySelectorAll('.subnav button').forEach(b => b.addEventListener('click', () => { sub = b.dataset.sub; renderAdmin(); }));
+
+/* Œil : afficher / masquer le mot de passe */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-eye]'); if (!b) return;
+  const inp = document.getElementById(b.dataset.eye); if (!inp) return;
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  b.setAttribute('aria-pressed', show);
+  b.setAttribute('aria-label', show ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
+  inp.focus({ preventScroll: true });
+});
+function hideAllPw(root){ root.querySelectorAll('.pw input').forEach(i => { i.type = 'password'; }); root.querySelectorAll('[data-eye]').forEach(b => { b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', 'Afficher le mot de passe'); }); }
+
+function meter(inputId, barId){
+  const v = $('#' + inputId).value, s = Auth.passwordStrength(v);
+  const bar = $('#' + barId);
+  bar.style.width = (v ? Math.max(12, s * 25) : 0) + '%';
+  bar.style.background = ['var(--bad)','var(--bad)','var(--warn)','var(--ok)','var(--ok)'][s];
+}
+function updateRules(){
+  const v = $('#su-pw').value, u = $('#su-user').value;
+  const rules = [[v.length >= 10, '10 caractères minimum'], [/[a-zA-Z]/.test(v), 'Au moins une lettre'], [/[0-9]/.test(v), 'Au moins un chiffre'], [!(u.trim().length >= 3 && v.toLowerCase().includes(u.trim().toLowerCase())), 'Ne contient pas l\'identifiant']];
+  $('#su-rules').innerHTML = rules.map(r => '<li class="' + (r[0] && v ? 'ok' : '') + '">' + esc(r[1]) + '</li>').join('');
+  meter('su-pw', 'su-meter');
+}
+$('#tab-admin').addEventListener('input', e => { const f = e.target.closest('form'); if (f) f.querySelectorAll('.err').forEach(x => x.textContent = ''); });
+$('#su-pw').addEventListener('input', updateRules); $('#su-user').addEventListener('input', updateRules);
+$('#rs-pw').addEventListener('input', () => meter('rs-pw', 'rs-meter'));
+$('#cp-new').addEventListener('input', () => meter('cp-new', 'cp-meter'));
+
+async function busy(form, fn){
+  const btn = form.querySelector('button[type=submit]'); const txt = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Vérification…';
+  try { await fn(); } finally { btn.disabled = false; btn.textContent = txt; }
+}
+function lockMsg(ms){ return 'Trop de tentatives : réessayez dans ' + (ms < 60000 ? Math.ceil(ms / 1000) + ' s' : A.formatDuration(ms)) + '.'; }
+function needCrypto(errEl){ if (window.crypto && crypto.subtle) return true; errEl.textContent = 'Chiffrement indisponible : ouvrez l\'application en HTTPS ou en local.'; return false; }
+
+$('#scr-setup').addEventListener('submit', e => { e.preventDefault(); const f = e.currentTarget, err = $('#su-err'); err.textContent = '';
+  if (!needCrypto(err)) return;
+  if ($('#su-pw').value !== $('#su-pw2').value){ err.textContent = 'Les deux mots de passe ne correspondent pas.'; return; }
+  busy(f, async () => {
+    try {
+      const r = await Auth.createAdmin($('#su-user').value, $('#su-pw').value);
+      setAdmin(r.record); setSess(Auth.newSession()); pendingCode = r.recoveryCode; f.reset(); hideAllPw(f); renderAdmin();
+    } catch(x){ err.textContent = x.message; }
+  });
+});
+
+$('#codeAck').addEventListener('change', e => $('#codeDone').disabled = !e.target.checked);
+$('#codeCopy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('#codeOut').textContent); toast('Code copié', 'Collez-le dans votre gestionnaire de mots de passe.'); }
+  catch(e){ const r = document.createRange(); r.selectNodeContents($('#codeOut')); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); toast('Code sélectionné', 'Copiez-le avec Ctrl+C ou un appui long.'); }
+});
+$('#codeDone').addEventListener('click', () => { pendingCode = null; $('#codeOut').textContent = '—'; adminScreen = null; try { history.replaceState(null, '', '#admin'); } catch(e){} renderAdmin(); });
+
+$('#scr-login').addEventListener('submit', e => { e.preventDefault(); const f = e.currentTarget, err = $('#li-err'); err.textContent = '';
+  if (!needCrypto(err)) return;
+  busy(f, async () => {
+    const r = await Auth.login(getAdmin(), $('#li-user').value, $('#li-pw').value, Date.now());
+    setAdmin(r.record);
+    if (!r.ok){ err.textContent = r.lockMs ? lockMsg(r.lockMs) : r.error + ' (' + Math.max(0, Auth.MAX_FREE_ATTEMPTS - r.record.failures) + ' essai(s) avant blocage)'; $('#li-pw').value = ''; return; }
+    setSess(Auth.newSession()); f.reset(); hideAllPw(f); sub = 'acc'; renderAdmin(); toast('Connecté', 'Session de 30 min, prolongée à chaque action.');
+  });
+});
+
+$('#scr-reset').addEventListener('submit', e => { e.preventDefault(); const f = e.currentTarget, err = $('#rs-err'); err.textContent = '';
+  if (!needCrypto(err)) return;
+  if ($('#rs-pw').value !== $('#rs-pw2').value){ err.textContent = 'Les deux mots de passe ne correspondent pas.'; return; }
+  busy(f, async () => {
+    const r = await Auth.resetWithCode(getAdmin(), $('#rs-user').value, $('#rs-code').value, $('#rs-pw').value, Date.now());
+    setAdmin(r.record);
+    if (!r.ok){ err.textContent = r.lockMs ? lockMsg(r.lockMs) : r.error; return; }
+    f.reset(); hideAllPw(f); setSess(Auth.newSession()); pendingCode = r.recoveryCode; adminScreen = null;
+    toast('Mot de passe réinitialisé', 'Notez le NOUVEAU code de récupération.'); renderAdmin();
+  });
+});
+
+$('#fullWipe').addEventListener('click', e => {
+  if ($('#wipeTxt').value.trim() !== 'EFFACER'){ $('#rs-err').textContent = 'Tapez EFFACER pour confirmer la remise à zéro.'; return; }
+  twoStep(e.currentTarget, 'fullwipe', () => {
+    setAdmin(null); setSess(null); st = defaults(); save(); $('#wipeTxt').value = '';
+    adminScreen = null; try { history.replaceState(null, '', '#admin'); } catch(x){}
+    toast('Remise à zéro effectuée', 'Créez un nouvel accès admin.'); render();
+  });
+});
+
+$('#logoutBtn').addEventListener('click', () => { setSess(null); adminScreen = null; renderAdmin(); toast('Déconnecté', 'L\'espace admin est verrouillé.'); });
+
+$('#cpForm').addEventListener('submit', e => { e.preventDefault(); const f = e.currentTarget, err = $('#cp-err'); err.textContent = '';
+  if ($('#cp-new').value !== $('#cp-new2').value){ err.textContent = 'Les deux mots de passe ne correspondent pas.'; return; }
+  busy(f, async () => {
+    const r = await Auth.changePassword(getAdmin(), $('#cp-cur').value, $('#cp-new').value, Date.now());
+    if (!r.ok){ err.textContent = r.error; return; }
+    setAdmin(r.record); f.reset(); hideAllPw(f); meter('cp-new', 'cp-meter'); toast('Mot de passe modifié', 'Le code de récupération reste valable.');
+  });
+});
+$('#rcForm').addEventListener('submit', e => { e.preventDefault(); const f = e.currentTarget, err = $('#rc-err'); err.textContent = '';
+  busy(f, async () => {
+    const r = await Auth.regenerateRecoveryCode(getAdmin(), $('#rc-cur').value, Date.now());
+    if (!r.ok){ err.textContent = r.error; return; }
+    setAdmin(r.record); f.reset(); hideAllPw(f); pendingCode = r.recoveryCode; renderAdmin();
+  });
+});
+
 function render(){
   renderHeader();
   const tab = (document.querySelector('nav [aria-selected=true]') || {}).dataset.tab;
   if (tab === 'dash') renderDash();
   if (tab === 'opt') renderOpt();
-  if (tab === 'acc') renderAcc();
-  if (tab === 'data') renderData();
+  if (tab === 'admin') renderAdmin();
 }
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !window.__INLINE__) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-render(); runAlerts();
-setInterval(() => { runAlerts(); if (!document.activeElement || !document.activeElement.closest('#tab-acc,#tab-opt')) render(); }, 30000);
+route(); render(); runAlerts();
+setInterval(() => { runAlerts(); checkSession(); if (!document.activeElement || !document.activeElement.closest('#tab-admin,#tab-opt')) render(); }, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden){ runAlerts(); render(); } });
 })();
 </script>

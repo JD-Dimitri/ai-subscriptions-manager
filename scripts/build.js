@@ -4,11 +4,17 @@ const fs = require('fs');
 const path = require('path');
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const core = fs.readFileSync(path.join(root, 'src/core.js'), 'utf8');
-const tag = '<script src="src/core.js"></script>';
-if (!html.includes(tag)) { console.error('Balise core.js introuvable'); process.exit(1); }
-const out = html
-  .replace(tag, () => '<script>window.__INLINE__=true;</script>\n<script>\n' + core + '\n</script>')
+const tags = html.match(/<script src="src\/[a-z]+\.js"><\/script>/g) || [];
+if (!tags.includes('<script src="src/core.js"></script>') || !tags.includes('<script src="src/auth.js"></script>')) {
+  console.error('Balises core.js / auth.js introuvables'); process.exit(1);
+}
+let out = html.replace(tags[0], () => '<script>window.__INLINE__=true;</script>\n' + tags[0]);
+for (const tag of tags) {
+  const file = tag.match(/src="([^"]+)"/)[1];
+  const code = fs.readFileSync(path.join(root, file), 'utf8');
+  out = out.replace(tag, () => '<script>\n' + code + '\n</script>');
+}
+out = out
   .replace(/<link rel="manifest"[^>]*>\n?/, '')
   .replace(/<link rel="icon"[^>]*>/, '<link rel="icon" href="data:image/svg+xml,' + encodeURIComponent(fs.readFileSync(path.join(root, 'icon.svg'), 'utf8').trim()) + '">');
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
