@@ -14,6 +14,8 @@ Règles pour tout assistant (Claude, ChatGPT, Codex, Z.ai) intervenant sur ce d�
 - **Ne jamais pré-remplir un plafond de quota** ni une date de réinitialisation : valeur saisie par l'utilisateur uniquement.
 - Format de date imposé : `REINIT. = JJ/MM/AAAA à HH:mm`, fuseau Europe/Paris.
 - Interface en français, mobile d'abord, utilisable hors ligne.
+- Authentification : ne jamais stocker un mot de passe ou un code de récupération en clair ; toute modification de `src/auth.js` passe par `tests/auth.test.js` et `npm run test:e2e`.
+- Travailler sur une branche `feat/…` puis pull request ; la fusion dans `main` est décidée par le propriétaire.
 - Pas de `alert()/confirm()` : confirmations en deux clics dans l'interface.
 
 ## Après chaque modification cohérente
