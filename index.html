@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<title>AI Subscriptions Manager</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#0f1115;--panel:#171a21;--panel2:#1e222b;--line:#2a2f3a;--text:#e8eaef;--muted:#9aa1ae;--accent:#7c9cff;--ok:#3ecf8e;--warn:#f5b041;--hot:#ff7a45;--bad:#ff4d5e;--r:14px}
+@media (prefers-color-scheme: light){:root:not([data-theme=dark]){--bg:#f5f6f8;--panel:#fff;--panel2:#f0f2f5;--line:#dfe3ea;--text:#151821;--muted:#5d6472;--accent:#3d63e0}}
+:root[data-theme=light]{--bg:#f5f6f8;--panel:#fff;--panel2:#f0f2f5;--line:#dfe3ea;--text:#151821;--muted:#5d6472;--accent:#3d63e0}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:calc(12px + env(safe-area-inset-top)) 16px 12px 16px;display:flex;align-items:center;gap:10px}
+header h1{font-size:16px;margin:0;font-weight:650;letter-spacing:.2px}
+header .sub{color:var(--muted);font-size:12px}
+header .sp{flex:1}
+main{max-width:980px;margin:0 auto;padding:16px 16px 96px}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:6;display:flex;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;color:var(--muted);padding:10px 4px 12px;font:inherit;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
+nav button .i{font-size:19px;line-height:1}
+nav button[aria-selected=true]{color:var(--accent);font-weight:600}
+@media (min-width:860px){nav{position:sticky;top:57px;bottom:auto;max-width:980px;margin:0 auto;border:0;background:none;padding:12px 16px 0;gap:6px}nav button{flex:none;flex-direction:row;font-size:14px;padding:8px 14px;border-radius:999px}nav button[aria-selected=true]{background:var(--panel2)}main{padding-bottom:40px}}
+section[hidden]{display:none}
+h2{font-size:15px;margin:22px 0 10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.6px}
+h2:first-child{margin-top:4px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.between{justify-content:space-between}
+.name{font-weight:650;font-size:16px}
+.muted{color:var(--muted)}
+.small{font-size:12.5px}
+.chip{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;letter-spacing:.3px;white-space:nowrap}
+.s-DISPONIBLE{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.s-ACTIF{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
+.s-HORS{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+.s-VERIF{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.bar{height:10px;background:var(--panel2);border-radius:99px;overflow:hidden;margin:12px 0 8px}
+.bar>i{display:block;height:100%;border-radius:99px;background:var(--ok);transition:width .4s}
+.big{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px;margin-top:8px}
+.kv b{font-weight:600;font-variant-numeric:tabular-nums}
+.advice{margin-top:10px;padding:9px 10px;background:var(--panel2);border-radius:10px;font-size:13px}
+button.b,.b{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer;min-height:38px}
+button.b:hover{border-color:var(--accent)}
+button.p{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.d{color:var(--bad)}
+button.armed{background:var(--bad);color:#fff;border-color:var(--bad)}
+.actions{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.actions .p{flex:1}
+input,select,textarea{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font:inherit}
+textarea{min-height:150px;resize:vertical}
+label{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.banner{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:var(--r);background:color-mix(in srgb,var(--accent) 14%,var(--panel));border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));margin-bottom:12px}
+.banner.warn{background:color-mix(in srgb,var(--warn) 14%,var(--panel));border-color:color-mix(in srgb,var(--warn) 40%,var(--line))}
+.score{width:74px;height:74px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:22px;flex:none}
+.checks{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.ck{font-size:12px;padding:4px 9px;border-radius:999px;background:var(--panel2);color:var(--muted)}
+.ck.on{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+ul.tips{margin:8px 0 0;padding:0;list-style:none}
+ul.tips li{padding:8px 0 8px 22px;border-top:1px solid var(--line);position:relative;font-size:13.5px}
+ul.tips li:before{content:"";position:absolute;left:4px;top:14px;width:8px;height:8px;border-radius:50%;background:var(--muted)}
+ul.tips li.high:before{background:var(--bad)}ul.tips li.mid:before{background:var(--warn)}ul.tips li.ok:before{background:var(--ok)}
+pre.out{white-space:pre-wrap;background:var(--panel2);padding:12px;border-radius:10px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:8px 0 0}
+#toasts{position:fixed;top:64px;right:12px;left:12px;z-index:20;display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:none}
+.toast{pointer-events:auto;max-width:420px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:12px;padding:10px 12px;box-shadow:0 8px 30px rgba(0,0,0,.35);font-size:13.5px}
+.toast b{display:block;margin-bottom:2px}
+.empty{text-align:center;padding:30px 10px;color:var(--muted)}
+.hist{font-size:12.5px;max-height:260px;overflow:auto}
+.hist div{display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>AI Subscriptions Manager</h1><div class="sub" id="clock">—</div></div>
+  <div class="sp"></div>
+  <button class="b small" id="notifBtn" title="Activer les notifications">🔔</button>
+</header>
+
+<nav role="tablist">
+  <button role="tab" data-tab="dash" aria-selected="true"><span class="i">📊</span>Quotas</button>
+  <button role="tab" data-tab="opt" aria-selected="false"><span class="i">✍️</span>Prompt</button>
+  <button role="tab" data-tab="acc" aria-selected="false"><span class="i">⚙️</span>Comptes</button>
+  <button role="tab" data-tab="data" aria-selected="false"><span class="i">💾</span>Données</button>
+</nav>
+
+<main>
+  <section id="tab-dash">
+    <div id="reco"></div>
+    <div class="grid" id="cards"></div>
+    <h2>Bonnes pratiques de fréquence</h2>
+    <div class="card"><ul class="tips" id="freqTips"></ul></div>
+  </section>
+
+  <section id="tab-opt" hidden>
+    <h2>Optimiseur de prompt</h2>
+    <div class="card">
+      <label for="promptIn">Votre brouillon de prompt</label>
+      <textarea id="promptIn" placeholder="Ex. : Peux-tu m'améliorer un peu ma page d'accueil ?"></textarea>
+      <div class="row between" style="margin-top:12px">
+        <div class="row"><div class="score" id="scoreRing">–</div>
+          <div><div class="name" id="scoreLbl">Score de précision</div><div class="muted small" id="tokLbl">0 token estimé</div></div></div>
+      </div>
+      <div class="checks" id="checks"></div>
+      <ul class="tips" id="tips"></ul>
+    </div>
+    <h2>Version optimisée</h2>
+    <div class="card">
+      <pre class="out" id="optOut">—</pre>
+      <div class="actions">
+        <button class="b" id="copyBtn">Copier</button>
+        <select id="sendAcc" style="flex:1;min-width:140px"></select>
+        <button class="b p" id="sendBtn">Compter l'envoi</button>
+      </div>
+      <p class="muted small">« Compter l'envoi » ajoute +1 au compte choisi, avec l'estimation de tokens.</p>
+    </div>
+  </section>
+
+  <section id="tab-acc" hidden>
+    <h2>Ajouter un compte</h2>
+    <div class="card row">
+      <select id="presetSel" style="flex:1"></select>
+      <button class="b p" id="addBtn">Ajouter</button>
+    </div>
+    <h2>Mes comptes</h2>
+    <div class="grid" id="accList"></div>
+  </section>
+
+  <section id="tab-data" hidden>
+    <h2>Historique (fenêtres en cours)</h2>
+    <div class="card hist" id="hist"></div>
+    <h2>Sauvegarde et synchronisation</h2>
+    <div class="card">
+      <p class="muted small" style="margin-top:0">Les données restent sur cet appareil. Exportez le fichier JSON pour les transférer entre PC et mobile.</p>
+      <div class="actions">
+        <button class="b" id="expBtn">Exporter JSON</button>
+        <button class="b" id="cpyBtn">Copier JSON</button>
+        <label class="b" style="margin:0;display:inline-flex;align-items:center;color:var(--text);font-size:14px">Importer JSON<input type="file" id="impIn" accept="application/json" hidden></label>
+        <button class="b d" id="wipeBtn">Tout effacer</button>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="toasts"></div>
+
+<script src="src/core.js"></script>
+<script>
+(function(){
+'use strict';
+const A = window.AQM;
+const KEY = 'aqm.v1';
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let mem = null;
+
+function defaults(){
+  return { accounts: A.PRESETS.slice(0,3).map(p => Object.assign({}, p)), events: [], lastLevels: {}, notify: false };
+}
+function load(){
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (A.validateState(s)) return Object.assign({ lastLevels:{} }, s); } catch(e){}
+  return mem || defaults();
+}
+function save(){
+  st.events = A.pruneEvents(st.events, Date.now(), 35);
+  mem = st;
+  try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(e){}
+}
+let st = load();
+
+/* ---------- Onglets ---------- */
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('nav button').forEach(x => x.setAttribute('aria-selected', x === b));
+  document.querySelectorAll('main > section').forEach(s => s.hidden = s.id !== 'tab-' + b.dataset.tab);
+  render();
+}));
+
+/* ---------- Alertes ---------- */
+function toast(title, body){
+  const t = document.createElement('div'); t.className = 'toast';
+  t.innerHTML = '<b>' + esc(title) + '</b>' + esc(body);
+  $('#toasts').appendChild(t); setTimeout(() => t.remove(), 9000);
+}
+async function notify(title, body){
+  toast(title, body);
+  try { navigator.vibrate && navigator.vibrate([120, 60, 120]); } catch(e){}
+  if (!st.notify || !('Notification' in window) || Notification.permission !== 'granted') return;
+  try {
+    const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+    if (reg) reg.showNotification(title, { body, icon: 'icon.svg', tag: title });
+    else new Notification(title, { body });
+  } catch(e){}
+}
+function runAlerts(){
+  const r = A.checkAlerts(st.accounts, st.events, st.lastLevels || {}, Date.now());
+  st.lastLevels = r.lastLevels;
+  r.alerts.forEach(a => notify(a.title, a.body));
+  if (r.alerts.length) save();
+}
+$('#notifBtn').addEventListener('click', async () => {
+  if (!('Notification' in window)) { toast('Notifications indisponibles', 'Ce navigateur ne les gère pas : les alertes s\'affichent dans l\'application.'); return; }
+  try {
+    const p = await Notification.requestPermission();
+    st.notify = p === 'granted'; save();
+    toast(st.notify ? 'Notifications activées' : 'Notifications refusées', st.notify ? 'Alertes à 50, 75, 90 et 100 %.' : 'Les alertes restent visibles dans l\'application.');
+  } catch(e){ toast('Notifications bloquées', 'Ouvrez l\'application dans un onglet dédié ou installez-la.'); }
+  renderHeader();
+});
+
+/* ---------- Journalisation ---------- */
+function logUse(accountId, amount, tokens){
+  st.events.push({ accountId, ts: Date.now(), amount: amount || 1, tokens: tokens || 0 });
+  save(); runAlerts(); render();
+}
+function undo(accountId){
+  for (let i = st.events.length - 1; i >= 0; i--) if (st.events[i].accountId === accountId){ st.events.splice(i,1); break; }
+  save(); render();
+}
+
+/* ---------- Rendu ---------- */
+function statusClass(s){ return s === 'HORS LIMITE' ? 's-HORS' : s === 'À VÉRIFIER' ? 's-VERIF' : 's-' + s; }
+function barColor(p){ return p >= 90 ? 'var(--bad)' : p >= 75 ? 'var(--hot)' : p >= 50 ? 'var(--warn)' : 'var(--ok)'; }
+function accName(a){ return a.provider + (a.plan ? ' · ' + a.plan : ''); }
+
+function renderHeader(){
+  const d = new Date();
+  $('#clock').textContent = d.toLocaleString('fr-FR', { timeZone:'Europe/Paris', weekday:'short', day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' }) + ' · Europe/Paris';
+  $('#notifBtn').textContent = st.notify && window.Notification && Notification.permission === 'granted' ? '🔔 ON' : '🔕';
+}
+
+function renderDash(){
+  const now = Date.now();
+  const recoId = A.recommendAccount(st.accounts, st.events, now);
+  const unset = st.accounts.filter(a => !(a.limit > 0)).length;
+  let h = '';
+  if (recoId){ const a = st.accounts.find(x => x.id === recoId); h += '<div class="banner"><span style="font-size:20px">👉</span><div><b>Compte à privilégier maintenant : ' + esc(accName(a)) + '</b><div class="small muted">Plus grande capacité restante en proportion.</div></div></div>'; }
+  if (unset) h += '<div class="banner warn"><span style="font-size:20px">⚠️</span><div><b>' + unset + ' compte(s) À VÉRIFIER</b><div class="small muted">Renseignez le plafond affiché par chaque plateforme dans l\'onglet Comptes. Aucune valeur n\'est inventée.</div></div></div>';
+  $('#reco').innerHTML = h;
+  if (!st.accounts.length){ $('#cards').innerHTML = '<div class="empty card">Aucun compte. Ajoutez-en un dans l\'onglet Comptes.</div>'; return; }
+  $('#cards').innerHTML = st.accounts.map(a => {
+    const u = A.computeUsage(a, st.events, now);
+    const pct = Math.min(100, u.pct);
+    return '<div class="card">' +
+      '<div class="row between"><span class="name">' + esc(accName(a)) + '</span><span class="chip ' + statusClass(u.status) + '">' + u.status + '</span></div>' +
+      '<div class="bar"><i style="width:' + (u.limit ? pct : 0) + '%;background:' + barColor(u.pct) + '"></i></div>' +
+      '<div class="row between"><span class="big">' + u.used + (u.limit ? '<span class="muted" style="font-size:16px"> / ' + u.limit + '</span>' : '') + '</span><span class="muted">' + (u.limit ? u.pct + ' %' : esc(a.unit)) + '</span></div>' +
+      '<div class="kv"><span class="muted">Restant</span><b>' + (u.remaining == null ? '—' : u.remaining + ' ' + esc(a.unit)) + '</b>' +
+      '<span class="muted">Fenêtre</span><b>' + (a.windowType === 'fixed' ? 'fixe ' : 'glissante ') + a.windowHours + ' h</b>' +
+      '<span class="muted">Libération</span><b>' + (u.nextReset ? 'dans ' + A.formatDuration(u.nextReset - now) : '—') + '</b>' +
+      '<span class="muted"></span><b class="small">' + A.formatReinit(u.nextReset) + '</b>' +
+      (u.tokens ? '<span class="muted">Tokens est.</span><b>' + u.tokens.toLocaleString('fr-FR') + '</b>' : '') + '</div>' +
+      '<div class="advice">' + esc(u.pacing.advice) + '</div>' +
+      '<div class="actions"><button class="b p" data-log="' + esc(a.id) + '">+1 ' + esc(a.unit.replace(/s$/,'')) + '</button>' +
+      '<button class="b" data-log5="' + esc(a.id) + '">+5</button><button class="b" data-undo="' + esc(a.id) + '" title="Annuler le dernier">↶</button></div>' +
+      '</div>';
+  }).join('');
+  const worst = st.accounts.map(a => A.computeUsage(a, st.events, now)).sort((x,y) => y.level - x.level)[0];
+  $('#freqTips').innerHTML = A.usageAdvice(null, worst || { level: 0 }).map(t => '<li>' + esc(t) + '</li>').join('');
+}
+$('#cards').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.log) logUse(b.dataset.log, 1);
+  if (b.dataset.log5) logUse(b.dataset.log5, 5);
+  if (b.dataset.undo) undo(b.dataset.undo);
+});
+
+/* ---------- Optimiseur ---------- */
+const CK = { action:'Verbe d\'action', context:'Contexte', format:'Format', constraints:'Contraintes', role:'Rôle', example:'Exemple' };
+function renderOpt(){
+  const txt = $('#promptIn').value;
+  const r = A.analyzePrompt(txt);
+  const ring = $('#scoreRing');
+  const col = !txt.trim() ? 'var(--muted)' : r.score >= 80 ? 'var(--ok)' : r.score >= 55 ? 'var(--warn)' : 'var(--bad)';
+  ring.textContent = txt.trim() ? r.score : '–';
+  ring.style.background = 'conic-gradient(' + col + ' ' + (r.score * 3.6) + 'deg, var(--panel2) 0)';
+  ring.style.color = 'var(--text)';
+  ring.style.boxShadow = 'inset 0 0 0 7px var(--panel)';
+  $('#scoreLbl').textContent = !txt.trim() ? 'Score de précision' : r.score >= 80 ? 'Prêt à envoyer' : r.score >= 55 ? 'À préciser' : 'Risque de relances';
+  $('#tokLbl').textContent = '≈ ' + r.tokens + ' tokens · ' + r.words + ' mots';
+  $('#checks').innerHTML = Object.keys(CK).map(k => '<span class="ck' + (r.checks[k] ? ' on' : '') + '">' + (r.checks[k] ? '✓ ' : '○ ') + CK[k] + '</span>').join('');
+  $('#tips').innerHTML = r.tips.map(t => '<li class="' + t.level + '">' + esc(t.text) + '</li>').join('');
+  $('#optOut').textContent = txt.trim() ? A.optimizePrompt(txt) : '—';
+  $('#sendAcc').innerHTML = st.accounts.map(a => '<option value="' + esc(a.id) + '">' + esc(accName(a)) + '</option>').join('');
+}
+$('#promptIn').addEventListener('input', renderOpt);
+$('#copyBtn').addEventListener('click', async () => {
+  const t = $('#optOut').textContent;
+  try { await navigator.clipboard.writeText(t); toast('Copié', 'Complétez les [crochets] avant d\'envoyer.'); }
+  catch(e){ const r = document.createRange(); r.selectNodeContents($('#optOut')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast('Sélectionné', 'Copiez avec Ctrl+C / appui long.'); }
+});
+$('#sendBtn').addEventListener('click', () => {
+  const id = $('#sendAcc').value; if (!id) return;
+  logUse(id, 1, A.estimateTokens($('#promptIn').value));
+  toast('Envoi compté', '+1 sur ' + accName(st.accounts.find(a => a.id === id)));
+});
+
+/* ---------- Comptes ---------- */
+function renderAcc(){
+  $('#presetSel').innerHTML = A.PRESETS.map((p,i) => '<option value="' + i + '">' + esc(p.provider + ' · ' + p.plan) + '</option>').join('') + '<option value="custom">Autre (personnalisé)</option>';
+  $('#accList').innerHTML = st.accounts.map((a,i) => {
+    const anchor = a.resetAnchor ? new Date(a.resetAnchor - new Date(a.resetAnchor).getTimezoneOffset()*60000).toISOString().slice(0,16) : '';
+    return '<div class="card" data-i="' + i + '">' +
+      '<div class="f2"><div><label>Fournisseur</label><input data-k="provider" value="' + esc(a.provider) + '"></div>' +
+      '<div><label>Offre</label><input data-k="plan" value="' + esc(a.plan) + '"></div></div>' +
+      '<div class="f2"><div><label>Plafond par fenêtre</label><input data-k="limit" type="number" min="1" inputmode="numeric" placeholder="À vérifier" value="' + (a.limit > 0 ? a.limit : '') + '"></div>' +
+      '<div><label>Unité</label><input data-k="unit" value="' + esc(a.unit) + '"></div></div>' +
+      '<div class="f2"><div><label>Type de fenêtre</label><select data-k="windowType"><option value="rolling"' + (a.windowType !== 'fixed' ? ' selected' : '') + '>Glissante</option><option value="fixed"' + (a.windowType === 'fixed' ? ' selected' : '') + '>Fixe (reset daté)</option></select></div>' +
+      '<div><label>Durée (heures)</label><input data-k="windowHours" type="number" min="0.5" step="0.5" value="' + a.windowHours + '"></div></div>' +
+      (a.windowType === 'fixed' ? '<label>Date d\'une réinitialisation connue</label><input data-k="resetAnchor" type="datetime-local" value="' + anchor + '">' : '') +
+      (a.note ? '<p class="muted small">' + esc(a.note) + '</p>' : '') +
+      '<div class="actions"><button class="b d" data-del="' + i + '">Supprimer</button></div></div>';
+  }).join('') || '<div class="empty card">Aucun compte.</div>';
+}
+$('#accList').addEventListener('change', e => {
+  const el = e.target, card = el.closest('[data-i]'); if (!card || !el.dataset.k) return;
+  const a = st.accounts[+card.dataset.i], k = el.dataset.k;
+  let v = el.value;
+  if (k === 'limit') v = v ? Math.max(1, Math.round(+v)) : null;
+  if (k === 'windowHours') v = Math.max(0.5, +v || 1);
+  if (k === 'resetAnchor') v = v ? new Date(v).getTime() : null;
+  a[k] = v;
+  if (k === 'limit' || k === 'windowHours' || k === 'windowType') st.lastLevels[a.id] = 0;
+  save(); runAlerts();
+  if (k === 'windowType') renderAcc();
+});
+const armed = new Map();
+function twoStep(btn, key, fn){
+  if (armed.get(key)){ armed.delete(key); fn(); return; }
+  armed.set(key, true); btn.classList.add('armed'); btn.dataset.txt = btn.textContent; btn.textContent = 'Confirmer ?';
+  setTimeout(() => { armed.delete(key); btn.classList.remove('armed'); if (btn.dataset.txt) btn.textContent = btn.dataset.txt; }, 3500);
+}
+$('#accList').addEventListener('click', e => {
+  const b = e.target.closest('[data-del]'); if (!b) return;
+  const i = +b.dataset.del;
+  twoStep(b, 'del' + i, () => { const id = st.accounts[i].id; st.accounts.splice(i,1); st.events = st.events.filter(x => x.accountId !== id); save(); render(); });
+});
+$('#addBtn').addEventListener('click', () => {
+  const v = $('#presetSel').value;
+  const base = v === 'custom' ? { provider:'Nouveau', plan:'', unit:'messages', windowType:'rolling', windowHours:5, limit:null } : Object.assign({}, A.PRESETS[+v]);
+  base.id = (base.id || 'acc') + '-' + Date.now().toString(36);
+  st.accounts.push(base); save(); render();
+  toast('Compte ajouté', 'Renseignez son plafond pour activer jauge et alertes.');
+});
+
+/* ---------- Données ---------- */
+function renderData(){
+  const now = Date.now();
+  const rows = st.accounts.flatMap(a => A.eventsInWindow(a, st.events, now).map(e => ({ e, a }))).sort((x,y) => y.e.ts - x.e.ts);
+  $('#hist').innerHTML = rows.length ? rows.map(r => '<div><span>' + esc(accName(r.a)) + ' · +' + (r.e.amount||1) + (r.e.tokens ? ' · ≈' + r.e.tokens + ' tok' : '') + '</span><span class="muted">' + new Date(r.e.ts).toLocaleString('fr-FR',{timeZone:'Europe/Paris',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) + '</span></div>').join('') : '<div class="empty">Aucune consommation dans les fenêtres en cours.</div>';
+}
+$('#expBtn').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(st, null, 2)], { type:'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'ai-quotas-' + new Date().toISOString().slice(0,10) + '.json'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+$('#cpyBtn').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(JSON.stringify(st)); toast('JSON copié', 'Collez-le dans un fichier .json sur l\'autre appareil, puis importez-le.'); }
+  catch(e){ toast('Copie refusée', 'Utilisez « Exporter JSON » depuis l\'application installée.'); }
+});
+$('#impIn').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const s = JSON.parse(await f.text()); if (!A.validateState(s)) throw 0; st = Object.assign({ lastLevels:{} }, s); save(); render(); toast('Import réussi', s.accounts.length + ' compte(s), ' + s.events.length + ' événement(s).'); }
+  catch(_){ toast('Import refusé', 'Fichier JSON invalide.'); }
+  e.target.value = '';
+});
+$('#wipeBtn').addEventListener('click', e => twoStep(e.currentTarget, 'wipe', () => { st = defaults(); save(); render(); toast('Données effacées', 'Comptes par défaut restaurés.'); }));
+
+function render(){
+  renderHeader();
+  const tab = (document.querySelector('nav [aria-selected=true]') || {}).dataset.tab;
+  if (tab === 'dash') renderDash();
+  if (tab === 'opt') renderOpt();
+  if (tab === 'acc') renderAcc();
+  if (tab === 'data') renderData();
+}
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !window.__INLINE__) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+render(); runAlerts();
+setInterval(() => { runAlerts(); if (!document.activeElement || !document.activeElement.closest('#tab-acc,#tab-opt')) render(); }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden){ runAlerts(); render(); } });
+})();
+</script>
+</body>
+</html>

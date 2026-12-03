@@ -1,0 +1,14 @@
+{
+  "name": "AI Subscriptions Manager",
+  "short_name": "AI Quotas",
+  "description": "Suivi et alertes des quotas IA (Claude, ChatGPT, Z.ai…) et optimiseur de prompts.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f1115",
+  "theme_color": "#0f1115",
+  "lang": "fr",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

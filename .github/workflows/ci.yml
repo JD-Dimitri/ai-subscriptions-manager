@@ -1,0 +1,23 @@
+name: CI
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [18, 20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+      - run: npm run build
+      - name: Contrôle syntaxe JS
+        run: node --check src/core.js && node --check sw.js && node --check scripts/build.js
+      - name: Recherche de secrets
+        run: |
+          if grep -rEn "(sk-[A-Za-z0-9]{20,}|sk-ant-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{30,})" --exclude-dir=.git --exclude-dir=node_modules .; then
+            echo "Secret potentiel détecté"; exit 1; fi
