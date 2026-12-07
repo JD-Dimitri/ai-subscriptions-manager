@@ -1,17 +1,23 @@
 # BILAN_BASCULE_HORS_LIMITE — AI Subscriptions Manager
 
-_Mis à jour le 03/12/2026 à 10:25 (Europe/Paris)_
+_Mis à jour le 07/12/2026 à 16:25 (Europe/Paris)_
 
 | Élément | État |
 |---|---|
 | Projet | AI Subscriptions Manager (PWA PC/mobile : quotas IA + optimiseur de prompts) |
 | Dépôt | https://github.com/JD-Dimitri/ai-subscriptions-manager |
-| Branche | `feat/admin-auth` (pull request vers `main`, fusion à décider par le propriétaire) ; `main` = `aebb898` |
+| Branches | `feat/prompt-library` (PR empilée sur `feat/admin-auth`) → `feat/admin-auth` (PR #1 vers `main`) ; `main` = `aebb898`. Fusions à décider par le propriétaire, dans l'ordre PR #1 puis bibliothèque. |
 | Dernier commit fonctionnel | `569c634` feat: AI Subscriptions Manager v0.1.0 (posé sur `0fe0829` Initial commit GitHub) |
 | État Git | Propre, synchronisé avec `origin/main` |
 | Environnement | Claude (session cloud) — ACTIF |
 
 ## Fonctionnalités réalisées
+
+### v0.3.0 — Import de prompts et bibliothèque (branche `feat/prompt-library`)
+- Bouton « Importer un fichier texte » (.txt/.md, 2 Mo max) dans l'onglet Prompt et dans Admin › Prompts.
+- 1 prompt : chargé dans l'optimiseur. Plusieurs : document sauvegardé (même hors connexion), consultable uniquement dans **Admin › Prompts**.
+- Découpage automatique : séparateurs `---`/`***`/`===`, titres Markdown, libellés « Prompt N : », doubles lignes vides ; titres déduits ; 500 prompts max.
+- Bibliothèque : documents repliables, score de précision par prompt, « Utiliser » (vers l'optimiseur), « Copier », suppression en deux clics ; incluse dans l'export/import JSON.
 
 ### v0.2.0 — Espace Admin (branche `feat/admin-auth`)
 - Comptes et Données déplacés dans **Admin** (sous-onglets Comptes / Données / Sécurité) ; barre principale : Quotas, Prompt, Admin.
@@ -36,9 +42,9 @@ _Mis à jour le 03/12/2026 à 10:25 (Europe/Paris)_
 - PWA : manifest, service worker hors ligne, build en fichier unique `dist/index.html`.
 
 ## Tests exécutés
-- `npm test` : **31/31 réussis** (19 moteur + 12 authentification, Node v22.23.5, local).
-- `npm run test:e2e` : **16 étapes réussies**, 0 erreur console, stable sur 4 passages consécutifs (Playwright/Chromium, 390×844).
-- `npm run build` : OK (70 Ko).
+- `npm test` : **41/41 réussis** (19 moteur + 12 authentification + 10 import de prompts, local).
+- `npm run test:e2e` : Admin **16 étapes** + bibliothèque **8 étapes**, 0 erreur console (Playwright/Chromium, 390×844).
+- `npm run build` : OK (80 Ko).
 - Contrôle visuel Playwright/Chromium, viewport mobile 390×844 et PC 1280×800 : aucune erreur console.
 
 ## Résultats CI
@@ -47,7 +53,7 @@ _Mis à jour le 03/12/2026 à 10:25 (Europe/Paris)_
 
 ## Travaux restants
 1. Relire et fusionner la pull request `feat/admin-auth` (décision propriétaire).
-2. Importer le dossier de prompts du téléphone comme bibliothèque de modèles (zip à joindre).
+2. Relire et fusionner la PR `feat/prompt-library` après la PR #1 ; importer le fichier de prompts du téléphone via le nouveau bouton.
 3. Moderniser la CI : versions récentes des actions, matrice Node 20/22/24.
 4. Renseigner les plafonds réels de chaque compte (lus sur chaque plateforme).
 5. v0.3 : import automatique pour les API facturées à l'usage (OpenAI Usage API, Anthropic Admin API) — clé côté utilisateur, jamais dans le dépôt.
@@ -63,8 +69,8 @@ _Mis à jour le 03/12/2026 à 10:25 (Europe/Paris)_
 - Hébergement statique pour l'accès mobile (GitHub Pages, Netlify…) — déploiement uniquement sur accord.
 
 ## Prochaine action concrète
-Valider la pull request `feat/admin-auth`, puis joindre le zip du dossier de prompts.
+Fusionner PR #1 puis la PR bibliothèque (décision propriétaire) ; tester l'import avec le fichier de prompts du téléphone.
 
 ## Jauges
-- **JP** (v0.2 Espace Admin) : 90 % — implémenté, testé (unitaires + E2E) ; poussé sur branche, fusion non faite, non déployé.
-- **JPGLOB** (v0.1 → v0.3) : 48 %.
+- **JP** (v0.3 Bibliothèque de prompts) : 90 % — implémenté, testé (unitaires + E2E) ; poussé sur branche, fusion non faite, non déployé.
+- **JPGLOB** (v0.1 → v0.3) : 58 %.

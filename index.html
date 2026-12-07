@@ -90,9 +90,16 @@ pre.out{white-space:pre-wrap;background:var(--panel2);padding:12px;border-radius
 a{color:var(--accent)}
 details.danger{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}details.danger summary{cursor:pointer;color:var(--muted);font-size:13px}
 .adminbar{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:8px 8px 8px 14px;margin-bottom:10px}
-.subnav{display:flex;gap:6px;margin:4px 0 6px;overflow-x:auto}
+.subnav{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
 .subnav button{background:none;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}
 .subnav button[aria-selected=true]{background:var(--panel2);color:var(--text);border-color:var(--accent)}
+.filebtn{display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--text);font-size:14px;cursor:pointer}
+.doc{margin-top:12px}.doc summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:10px;align-items:center}.doc summary::-webkit-details-marker{display:none}
+.doc summary .name:before{content:"▸ ";color:var(--muted)}.doc[open] summary .name:before{content:"▾ "}
+.pitem{border-top:1px solid var(--line);padding:10px 0}.pitem:first-of-type{margin-top:10px}
+.pitem .prev{font-size:13px;color:var(--muted);white-space:pre-wrap;margin:4px 0 8px;max-height:4.4em;overflow:hidden}
+.sc{font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--panel2)}
+.info{margin-top:10px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--accent) 12%,var(--panel2));font-size:13.5px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 </style>
 </head>
@@ -120,8 +127,10 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <section id="tab-opt" hidden>
     <h2>Optimiseur de prompt</h2>
     <div class="card">
-      <label for="promptIn">Votre brouillon de prompt</label>
-      <textarea id="promptIn" placeholder="Ex. : Peux-tu m'améliorer un peu ma page d'accueil ?"></textarea>
+      <div class="row between"><label for="promptIn" style="margin:0">Votre brouillon de prompt</label>
+        <label class="b filebtn">📄 Importer un fichier texte<input type="file" class="promptFile" accept=".txt,.md,.markdown,.text,text/plain,text/markdown" hidden></label></div>
+      <div id="impInfo"></div>
+      <textarea id="promptIn" style="margin-top:8px" placeholder="Ex. : Peux-tu m'améliorer un peu ma page d'accueil ?"></textarea>
       <div class="row between" style="margin-top:12px">
         <div class="row"><div class="score" id="scoreRing">–</div>
           <div><div class="name" id="scoreLbl">Score de précision</div><div class="muted small" id="tokLbl">0 token estimé</div></div></div>
@@ -201,6 +210,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
       <div class="subnav" role="tablist">
         <button role="tab" data-sub="acc" aria-selected="true">Comptes</button>
         <button role="tab" data-sub="data" aria-selected="false">Données</button>
+        <button role="tab" data-sub="lib" aria-selected="false">Prompts</button>
         <button role="tab" data-sub="sec" aria-selected="false">Sécurité</button>
       </div>
       <div id="sub-acc">
@@ -226,6 +236,14 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
       </div>
     </div>
   </div>
+      <div id="sub-lib" hidden>
+        <h2>Bibliothèque de prompts</h2>
+        <div class="card row between">
+          <p class="muted small" style="margin:0;flex:1;min-width:200px">Fichier .txt ou .md. Plusieurs prompts sont détectés grâce aux séparateurs <code>---</code>, aux titres <code>#</code>, aux libellés « Prompt 1 : » ou à deux lignes vides.</p>
+          <label class="b filebtn">📄 Importer<input type="file" class="promptFile" accept=".txt,.md,.markdown,.text,text/plain,text/markdown" hidden></label>
+        </div>
+        <div id="libList"></div>
+      </div>
       <div id="sub-sec" hidden>
         <h2>Changer le mot de passe</h2>
         <form class="card" id="cpForm" novalidate>
@@ -528,9 +546,10 @@ function renderAdmin(){
   const left = getSess().exp - Date.now();
   $('#sessLeft').textContent = ' · session : ' + A.formatDuration(left);
   document.querySelectorAll('.subnav button').forEach(b => b.setAttribute('aria-selected', b.dataset.sub === sub));
-  ['acc','data','sec'].forEach(k => $('#sub-' + k).hidden = k !== sub);
+  ['acc','data','lib','sec'].forEach(k => $('#sub-' + k).hidden = k !== sub);
   if (sub === 'acc') renderAcc();
   if (sub === 'data') renderData();
+  if (sub === 'lib') renderLib();
 }
 document.querySelectorAll('.subnav button').forEach(b => b.addEventListener('click', () => { sub = b.dataset.sub; renderAdmin(); }));
 
@@ -636,6 +655,61 @@ $('#rcForm').addEventListener('submit', e => { e.preventDefault(); const f = e.c
     if (!r.ok){ err.textContent = r.error; return; }
     setAdmin(r.record); f.reset(); hideAllPw(f); pendingCode = r.recoveryCode; renderAdmin();
   });
+});
+
+/* ---------- Import et bibliothèque de prompts ---------- */
+function scoreColor(n){ return n >= 80 ? 'var(--ok)' : n >= 55 ? 'var(--warn)' : 'var(--bad)'; }
+function loadIntoOptimizer(text){
+  $('#promptIn').value = text; adminScreen = null; showTab('opt');
+  setTimeout(() => { $('#promptIn').scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 50);
+}
+async function importPromptFile(file){
+  if (!file) return;
+  if (file.size > 2 * 1024 * 1024){ toast('Fichier refusé', 'Taille maximale : 2 Mo.'); return; }
+  let r;
+  try { r = A.parsePromptFile(await file.text()); }
+  catch(e){ toast('Import impossible', e.message || 'Fichier illisible.'); return; }
+  if (!r.prompts.length){ toast('Aucun prompt trouvé', 'Le fichier « ' + file.name + ' » est vide.'); return; }
+  if (r.prompts.length === 1){
+    loadIntoOptimizer(r.prompts[0].text); $('#impInfo').innerHTML = '';
+    renderOpt(); toast('Prompt chargé', '« ' + file.name + ' » est prêt à être analysé.'); return;
+  }
+  const doc = A.makeLibraryDoc(file.name, r.prompts);
+  doc.method = r.method;
+  st.library = (st.library || []).concat([doc]); save();
+  openDocs.add(doc.id);
+  const msg = r.prompts.length + ' prompts détectés (' + r.method + ') : document « ' + doc.name + ' » enregistré dans Admin › Prompts.';
+  toast('Document enregistré', r.prompts.length + ' prompts · Admin › Prompts');
+  $('#impInfo').innerHTML = '<div class="info"><span>✅ ' + esc(msg) + '</span><button class="b" type="button" id="openLib">Ouvrir</button></div>';
+  $('#openLib').addEventListener('click', () => { sub = 'lib'; showTab('admin'); });
+  if (!$('#tab-admin').hidden) renderAdmin();
+}
+document.querySelectorAll('.promptFile').forEach(inp => inp.addEventListener('change', e => { importPromptFile(e.target.files[0]); e.target.value = ''; }));
+
+const openDocs = new Set();
+function renderLib(){
+  const lib = st.library || [];
+  if (!lib.length){ $('#libList').innerHTML = '<div class="empty card">Aucun document. Importez un fichier contenant plusieurs prompts.</div>'; return; }
+  $('#libList').innerHTML = lib.slice().reverse().map(d => {
+    const items = d.prompts.map((p, i) => {
+      const sc = A.analyzePrompt(p.text).score;
+      return '<div class="pitem"><div class="row between"><b>' + esc(p.title) + '</b><span class="sc" style="color:' + scoreColor(sc) + '">' + sc + '/100</span></div>' +
+        '<div class="prev">' + esc(p.text) + '</div>' +
+        '<div class="row"><button class="b p" type="button" data-use="' + esc(d.id) + ':' + i + '">Utiliser</button><button class="b" type="button" data-cp="' + esc(d.id) + ':' + i + '">Copier</button></div></div>';
+    }).join('');
+    const date = new Date(d.importedAt).toLocaleString('fr-FR', { timeZone:'Europe/Paris', day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
+    return '<details class="card doc" data-doc="' + esc(d.id) + '"' + (openDocs.has(d.id) ? ' open' : '') + '><summary><span class="name">' + esc(d.name) + '</span><span class="muted small">' + d.prompts.length + ' prompts</span></summary>' +
+      '<p class="muted small" style="margin:8px 0 0">Importé le ' + esc(date) + (d.method ? ' · découpage : ' + esc(d.method) : '') + '</p>' + items +
+      '<div class="actions"><button class="b d" type="button" data-deldoc="' + esc(d.id) + '">Supprimer le document</button></div></details>';
+  }).join('');
+}
+function findPrompt(key){ const k = key.lastIndexOf(':'); const d = (st.library || []).find(x => x.id === key.slice(0, k)); return d && d.prompts[+key.slice(k + 1)]; }
+$('#libList').addEventListener('toggle', e => { const d = e.target.closest('[data-doc]'); if (d) (d.open ? openDocs.add(d.dataset.doc) : openDocs.delete(d.dataset.doc)); }, true);
+$('#libList').addEventListener('click', async e => {
+  const use = e.target.closest('[data-use]'), cp = e.target.closest('[data-cp]'), del = e.target.closest('[data-deldoc]');
+  if (use){ const p = findPrompt(use.dataset.use); if (p){ loadIntoOptimizer(p.text); toast('Prompt chargé', '« ' + p.title + ' » est dans l\'optimiseur.'); } }
+  if (cp){ const p = findPrompt(cp.dataset.cp); if (p){ try { await navigator.clipboard.writeText(p.text); toast('Copié', p.title); } catch(x){ toast('Copie refusée', 'Utilisez « Utiliser » puis copiez depuis l\'optimiseur.'); } } }
+  if (del){ const id = del.dataset.deldoc; twoStep(del, 'doc' + id, () => { st.library = (st.library || []).filter(d => d.id !== id); openDocs.delete(id); save(); renderLib(); toast('Document supprimé', ''); }); }
 });
 
 function render(){
