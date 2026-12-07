@@ -9,13 +9,14 @@ Fonctionnalités :
 3. **Indique le rythme** à tenir jusqu'à la libération du quota (messages/heure, intervalle conseillé, réserve de 10 %).
 4. **Recommande le compte** à utiliser maintenant.
 5. **Espace Admin protégé** (Comptes, Données, Sécurité) : connexion identifiant + mot de passe avec bouton œil, lien « Mot de passe oublié ? » par code de récupération, session de 30 min, blocage progressif après 5 échecs.
-6. **Optimise les prompts** : score de précision, éléments manquants (verbe d'action, contexte, format, contraintes, rôle, exemple), termes vagues, formules superflues, questions à regrouper, estimation des tokens, et version restructurée prête à compléter.
+6. **Import de fichiers de prompts** (.txt / .md) depuis l'onglet Prompt ou Admin › Prompts : un seul prompt est chargé dans l'optimiseur ; plusieurs prompts (séparateurs `---`, titres `#`, « Prompt 1 : », ou deux lignes vides) créent un document enregistré dans **Admin › Prompts**, avec score par prompt, « Utiliser », « Copier » et suppression.
+7. **Optimise les prompts** : score de précision, éléments manquants (verbe d'action, contexte, format, contraintes, rôle, exemple), termes vagues, formules superflues, questions à regrouper, estimation des tokens, et version restructurée prête à compléter.
 
 ## Démarrage
 
 ```bash
-npm test          # 31 tests unitaires (moteur + authentification)
-npm run test:e2e  # parcours navigateur de l'espace Admin (Python + Playwright requis)
+npm test          # 41 tests unitaires (moteur, authentification, import de prompts)
+npm run test:e2e  # parcours navigateur Admin + bibliothèque (Python + Playwright requis)
 npm run build     # dist/index.html autonome (fichier unique)
 npm run serve     # http://localhost:5173 (PWA + service worker)
 ```
@@ -46,7 +47,7 @@ Termux : `pkg install nodejs && npm run serve`, puis ouvrir `http://localhost:51
 ## Structure
 
 ```
-index.html            Interface (Quotas, Prompt, Admin › Comptes / Données / Sécurité)
+index.html            Interface (Quotas, Prompt, Admin › Comptes / Données / Prompts / Sécurité)
 src/core.js           Moteur métier pur (UMD : navigateur + Node)
 src/auth.js           Authentification locale (PBKDF2-SHA256, code de récupération)
 sw.js                 Service worker (hors ligne, clic sur notification)

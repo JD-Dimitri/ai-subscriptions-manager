@@ -283,15 +283,104 @@
     return events.filter(e => e.ts >= min);
   }
 
+
+  /* ---------------- Import de fichiers de prompts ---------------- */
+
+  const MAX_FILE_CHARS = 1000000;
+  const MAX_PROMPTS = 500;
+
+  function titleOf(text) {
+    const first = (text.split('\n').find(l => l.trim()) || '').replace(/^[#>*\-\d.)\s]+/, '').trim();
+    return first.length > 60 ? first.slice(0, 57).trimEnd() + '…' : (first || 'Sans titre');
+  }
+
+  /**
+   * Découpe un fichier texte en prompts. Méthodes, dans l'ordre :
+   * 1. séparateurs ---, ***, ===, ___ sur une ligne seule ;
+   * 2. titres Markdown (# …) ;
+   * 3. libellés « Prompt 1 : », « Invite 2 - » … en début de ligne ;
+   * 4. blocs séparés par au moins deux lignes vides ;
+   * sinon le fichier entier est un seul prompt.
+   */
+  function parsePromptFile(raw) {
+    let text = String(raw || '').replace(/^﻿/, '').replace(/\r\n?/g, '\n');
+    if (text.length > MAX_FILE_CHARS) throw new Error('Fichier trop volumineux (1 000 000 caractères max).');
+    if (!text.trim()) return { method: 'vide', prompts: [] };
+    const lines = text.split('\n');
+    const clean = arr => arr.map(p => ({ title: (p.title || titleOf(p.text)).trim(), text: p.text.trim() }))
+      .filter(p => p.text).slice(0, MAX_PROMPTS);
+
+    // 1. Séparateurs
+    const SEP = /^\s*(-{3,}|\*{3,}|={3,}|_{3,})\s*$/;
+    if (lines.some(l => SEP.test(l))) {
+      const parts = []; let cur = [];
+      for (const l of lines) { if (SEP.test(l)) { parts.push(cur.join('\n')); cur = []; } else cur.push(l); }
+      parts.push(cur.join('\n'));
+      const prompts = clean(parts.map(t => {
+        const m = t.trim().match(/^#{1,6}\s+(.+)\n([\s\S]*)$/);
+        return m && m[2].trim() ? { title: m[1], text: m[2] } : { text: t };
+      }));
+      if (prompts.length > 1) return { method: 'séparateurs', prompts };
+    }
+
+    // 2. Titres Markdown
+    const H = /^#{1,6}\s+(.+)$/;
+    if (lines.filter(l => H.test(l)).length >= 2) {
+      const parts = []; let cur = null;
+      for (const l of lines) {
+        const m = l.match(H);
+        if (m) { if (cur) parts.push(cur); cur = { title: m[1], body: [] }; }
+        else if (cur) cur.body.push(l);
+      }
+      if (cur) parts.push(cur);
+      const prompts = clean(parts.map(p => ({ title: p.title, text: p.body.join('\n') })));
+      if (prompts.length > 1) return { method: 'titres', prompts };
+    }
+
+    // 3. Libellés « Prompt N »
+    const L = /^\s*(?:\*\*)?(?:prompt|invite)\s*(?:n[°o]\s*)?\d+(?:\*\*)?\s*[:.)\-–—]\s*(.*)$/i;
+    if (lines.filter(l => L.test(l)).length >= 2) {
+      const parts = []; let cur = null;
+      for (const l of lines) {
+        const m = l.match(L);
+        if (m) { if (cur) parts.push(cur); cur = [m[1]]; }
+        else if (cur) cur.push(l);
+      }
+      if (cur) parts.push(cur);
+      const prompts = clean(parts.map(p => ({ text: p.join('\n') })));
+      if (prompts.length > 1) return { method: 'libellés', prompts };
+    }
+
+    // 4. Doubles lignes vides
+    const blocks = text.split(/\n[ \t]*\n[ \t]*\n+/);
+    if (blocks.filter(b => b.trim()).length > 1) {
+      const prompts = clean(blocks.map(t => ({ text: t })));
+      if (prompts.length > 1) return { method: 'lignes vides', prompts };
+    }
+
+    return { method: 'unique', prompts: clean([{ text }]) };
+  }
+
+  /** Document de bibliothèque prêt à sauvegarder. */
+  function makeLibraryDoc(name, prompts, now) {
+    return {
+      id: 'doc-' + (now || Date.now()).toString(36) + Math.random().toString(36).slice(2, 6),
+      name: String(name || 'Prompts').replace(/\.(txt|md|markdown|text)$/i, '').slice(0, 80) || 'Prompts',
+      importedAt: now || Date.now(),
+      prompts: prompts.map(p => ({ title: p.title, text: p.text }))
+    };
+  }
+
   function validateState(s) {
     return !!(s && Array.isArray(s.accounts) && Array.isArray(s.events) &&
-      s.accounts.every(a => a && typeof a.id === 'string' && a.windowHours > 0));
+      s.accounts.every(a => a && typeof a.id === 'string' && a.windowHours > 0) &&
+      (s.library === undefined || (Array.isArray(s.library) && s.library.every(d => d && typeof d.id === 'string' && Array.isArray(d.prompts)))));
   }
 
   return {
     HOUR, DAY, PRESETS, THRESHOLDS,
     windowStart, eventsInWindow, nextReset, computeUsage, pacing, alertLevel, statusFor,
     checkAlerts, recommendAccount, estimateTokens, analyzePrompt, optimizePrompt, usageAdvice,
-    formatDuration, formatReinit, pruneEvents, validateState
+    formatDuration, formatReinit, pruneEvents, validateState, parsePromptFile, makeLibraryDoc
   };
 });
